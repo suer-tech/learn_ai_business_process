@@ -1,6 +1,7 @@
 import { useParams, Link, Navigate } from 'react-router';
 import { useDictionary } from '../hooks/useDictionary';
-import { ArrowLeft, Play, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, ListTree, Play } from 'lucide-react';
 import { InteractivePlayground } from '../components/InteractivePlayground';
 import { LessonSidebar } from '../components/LessonSidebar';
 import { motion } from 'motion/react';
@@ -8,6 +9,9 @@ import { motion } from 'motion/react';
 export function Lesson() {
   const { slug } = useParams<{ slug: string }>();
   const { dict, lang } = useDictionary();
+  const [isLessonNavOpen, setIsLessonNavOpen] = useState(() => (
+    typeof window === 'undefined' ? true : window.matchMedia('(min-width: 1024px)').matches
+  ));
 
   const lessonIdx = dict.lessons.findIndex((l) => l.slug === slug);
   const lesson = dict.lessons[lessonIdx];
@@ -20,10 +24,32 @@ export function Lesson() {
 
   return (
     <>
-      {/* Sidebar */}
-      <LessonSidebar currentIdx={lessonIdx} />
+      <LessonSidebar
+        currentIdx={lessonIdx}
+        isOpen={isLessonNavOpen}
+        onOpenChange={setIsLessonNavOpen}
+      />
 
-      <div className="flex flex-col flex-1 pb-24">
+      <div className="sticky top-16 z-20 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/90 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setIsLessonNavOpen(true)}
+          className="flex w-full items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-left text-sm text-zinc-700 shadow-sm transition-colors hover:bg-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-50"
+          aria-label={lang === 'ru' ? 'Открыть список уроков' : 'Open lesson list'}
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <ListTree className="h-4 w-4 flex-shrink-0 text-zinc-500 dark:text-zinc-400" />
+            <span className="min-w-0 truncate">
+              {dict.lessonsList.lessonPrefix} {lessonIdx + 1}: {lesson.title}
+            </span>
+          </span>
+          <span className="flex-shrink-0 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            {lessonIdx + 1}/{dict.lessons.length}
+          </span>
+        </button>
+      </div>
+
+      <div className={`flex flex-col flex-1 pb-24 transition-[padding] duration-300 ${isLessonNavOpen ? 'lg:pl-72' : ''}`}>
         {/* Lesson Header */}
         <div className="bg-zinc-50 dark:bg-zinc-900/40 border-b border-zinc-200 dark:border-zinc-800 py-8 transition-colors">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -57,15 +83,13 @@ export function Lesson() {
               {/* Text Content */}
               <div className="prose prose-zinc dark:prose-invert prose-lg max-w-none">
                 <p className="lead text-xl text-zinc-600 dark:text-zinc-300">
-                  {lang === 'ru'
-                    ? 'В этом уроке мы разберем основные принципы интеграции ИИ в ваш текущий бизнес-процесс.'
-                    : 'In this lesson, we will cover the core principles of integrating AI into your current business process.'}
+                  {lesson.body[0]}
                 </p>
-                <p className="text-zinc-700 dark:text-zinc-300">
-                  {lang === 'ru'
-                    ? 'Мы часто слышим о том, как нейросети меняют мир, но для бизнеса важны не тренды, а конкретные цифры: сколько часов сэкономит инструмент и сколько денег он принесет. Вместо того, чтобы пытаться внедрить «ИИ ради ИИ», мы начнем с декомпозиции вашего процесса.'
-                    : "We often hear how neural networks are changing the world, but for business, it's not trends that matter, but concrete numbers: how many hours a tool will save and how much money it will bring. Instead of trying to implement \"AI for AI's sake\", we will start by decomposing your process."}
-                </p>
+                {lesson.body.slice(1).map((paragraph) => (
+                  <p key={paragraph} className="text-zinc-700 dark:text-zinc-300">
+                    {paragraph}
+                  </p>
+                ))}
               </div>
 
               {/* Video Player Placeholder */}
@@ -89,7 +113,7 @@ export function Lesson() {
 
               {/* Interactive Playground */}
               <div className="scroll-mt-24" id="playground">
-                <InteractivePlayground />
+                <InteractivePlayground lessonIndex={lessonIdx} />
               </div>
 
               {/* Bottom Navigation */}
@@ -133,4 +157,3 @@ export function Lesson() {
     </>
   );
 }
-
